@@ -1,46 +1,38 @@
 # Good first issues
 
-Drafts to open on GitHub.
-
 ## 1. Export named locations to JSON
 
-Labels: `good first issue`, `enhancement`
+`good first issue`, `enhancement`
 
-Policies reference named locations (`{{TrustedLocationId}}`) but the module does not export them. Add `Export-CANamedLocation -Path <string>` that reads locations with `Get-MgIdentityConditionalAccessNamedLocation` and writes one JSON file per location, omitting read-only fields the same way `Export-CAPolicy` does. Read-only; no create or update in this issue.
+Policies reference named locations through `{{TrustedLocationId}}`, but the module cannot export them. Add `Export-CANamedLocation -Path <string>`. It reads locations with `Get-MgIdentityConditionalAccessNamedLocation` and writes one JSON file per location, dropping read-only fields the way `Export-CAPolicy` does. Read-only: no create or update.
 
-Acceptance criteria:
-- Exported from the module and documented in README.md.
-- Pester tests mock the Graph call and cover zero, one and several locations.
+Done when:
+- The function is exported and documented in README.md.
+- Pester tests mock the Graph call for zero, one and several locations.
 - `./build/Invoke-Checks.ps1` passes.
 
 ## 2. Render a Markdown report of the baseline
 
-Labels: `good first issue`, `enhancement`
+`good first issue`, `enhancement`
 
-Reviewers want a readable summary in pull requests. Add `Export-CAPolicyReport -Baseline <IDictionary[]> -Path <string>` that writes one Markdown table (display name, state, included and excluded users, grant and session controls) from `Import-CABaseline` output. No tenant needed.
+Reviewers want a readable summary in pull requests. Write `Export-CAPolicyReport -Baseline <IDictionary[]> -Path <string>`, which turns `Import-CABaseline` output into one Markdown table: display name, state, included and excluded users, grant and session controls. No tenant is needed.
 
-Acceptance criteria:
-- Output is deterministic: the same input gives byte-identical output.
-- Rows sorted by display name.
-- Pester test compares against a checked-in expected file.
+Rows are sorted by display name and the same input must give byte-identical output. A Pester test compares against a checked-in expected file.
 
 ## 3. Add a policy that blocks authentication transfer
 
-Labels: `good first issue`, `enhancement`
+`good first issue`, `enhancement`, `policy`
 
-`CA007` blocks device code flow. Add a sibling policy that blocks authentication transfer using `conditions.authenticationFlows.transferMethods` with the value `authenticationTransfer`, following the conventions in CONTRIBUTING.md.
+`CA007` blocks device code flow. Add a sibling that blocks authentication transfer through `conditions.authenticationFlows.transferMethods` with the value `authenticationTransfer`, following CONTRIBUTING.md.
 
-Acceptance criteria:
-- New JSON file in report-only state that excludes `{{BreakGlassGroupId}}`.
-- Row added to `docs/baseline.md` with a link to the Microsoft Learn page for authentication flows.
-- Existing baseline tests pass without changes.
+- [ ] New JSON file in report-only state, excluding `{{BreakGlassGroupId}}`.
+- [ ] Row in `docs/baseline.md` linking the Microsoft Learn page on authentication flows.
+- [ ] Existing baseline tests pass unchanged.
 
-## 4. Test that admin policies use known role template IDs
+## Move CA008 to risk remediation once reads round-trip
 
-Labels: `good first issue`, `tests`
+CA008 still pairs `passwordChange` with `mfa`. Microsoft now recommends the `riskRemediation` grant control for user risk, but Graph v1.0 returns it only when the request sends `Prefer: include-unknown-enum-members`, and `Get-MgIdentityConditionalAccessPolicy` does not.
 
-The admin policies list directory role template IDs in `conditions.users.includeRoles`. A typo would silently exclude a role. Add a documented list of the role template IDs in use (name and ID, linked to the Microsoft Learn built-in roles page) and a Pester test that fails if any policy references an ID not in that list.
+Labels: `enhancement`, `help wanted`
 
-Acceptance criteria:
-- List lives in `docs/` or `tests/` with a source link.
-- Test fails when an unknown ID is introduced.
+Done when Export and Test-CADrift read a `riskRemediation` policy back without reporting drift, with a mocked Pester case, and `docs/baseline.md` describes the new CA008.

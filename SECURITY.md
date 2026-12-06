@@ -8,9 +8,9 @@ Include what you found, how to reproduce it, and the impact you expect. You shou
 
 ## Scope
 
-In scope: code, scripts, templates and detection content in this repository.
+In scope: the PowerShell module under `src/`, the build and CI scripts, and the Conditional Access policy JSON in this repository, including mistakes in a policy that would weaken access control.
 
-Out of scope: vulnerabilities in Microsoft, Okta, Google Cloud, AWS or other vendor services. Report those to the vendor.
+Out of scope: vulnerabilities in Microsoft Entra or Microsoft Graph themselves. Report those to the Microsoft Security Response Center.
 
 ## Supported versions
 

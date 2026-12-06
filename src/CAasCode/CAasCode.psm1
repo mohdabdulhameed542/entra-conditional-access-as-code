@@ -15,6 +15,13 @@ function Resolve-CAPlaceholder {
             [string]::IsNullOrWhiteSpace($Config[$name])) {
             throw "Missing a nonempty string value for $($Match.Value) in '$Source'."
         }
+        $guid = [guid]::Empty
+        if (-not [guid]::TryParseExact($Config[$name], 'D', [ref]$guid)) {
+            throw "The value for $($Match.Value) in '$Source' must be a GUID in the form 00000000-0000-0000-0000-000000000000."
+        }
+        if ($guid -eq [guid]::Empty) {
+            throw "The value for $($Match.Value) in '$Source' is the all-zero placeholder GUID. Replace it with a real object ID."
+        }
 
         # The replacement goes inside a JSON string and may itself contain quotes or backslashes.
         $quoted = ConvertTo-Json -InputObject $Config[$name] -Compress

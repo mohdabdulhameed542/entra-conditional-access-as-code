@@ -25,9 +25,15 @@
   },
   "grantControls": {
     "operator": "OR",
-    "builtInControls": [
-      "mfa"
-    ]
+    "authenticationStrength": {
+      "id": "00000000-0000-0000-0000-000000000002"
+    }
   },
-  "sessionControls": null
+  "sessionControls": {
+    "signInFrequency": {
+      "isEnabled": true,
+      "frequencyInterval": "everyTime",
+      "authenticationType": "primaryAndSecondaryAuthentication"
+    }
+  }
 }

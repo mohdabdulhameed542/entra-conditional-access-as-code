@@ -1,10 +1,10 @@
 # Entra Conditional Access as Code
 
-Manage a persona-based Microsoft Entra Conditional Access baseline as Microsoft Graph v1.0 policy JSON. Conditional Access drifts when people edit it by hand in the portal. Keeping it as reviewed JSON, with a report-only-first deploy path, makes every change auditable and reversible. The PowerShell module exports tenant policies, compares them with source, publishes changes, and detects drift. All 11 baseline policies ship in report-only mode.
+Manage a persona-based Microsoft Entra Conditional Access baseline as Microsoft Graph v1.0 policy JSON. Conditional Access drifts when people edit it by hand in the portal. Keeping it as reviewed JSON, with a report-only-first deploy path, makes every change reviewed and diffable. The PowerShell module exports tenant policies, compares them with source, publishes changes, and detects drift. All 11 baseline policies ship in report-only mode.
 
 ## Quickstart
 
-Run the offline checks (no tenant needed), then follow the runbook below for a read-only export and compare.
+Run the offline checks (no tenant needed): PSScriptAnalyzer, the command-usage check, and Pester with the Graph commands mocked. Then follow the runbook below for a read-only export and compare.
 
 ```powershell
 Install-Module Pester -MinimumVersion 5.6 -Repository PSGallery -Scope CurrentUser -Force -AllowClobber
@@ -24,7 +24,7 @@ pwsh -NoProfile -File ./build/Invoke-Checks.ps1
 
 ### 1. Configure the tenant and export the current policies
 
-Copy the example config and replace both zero GUIDs. Use the object ID of the security group containing your emergency access accounts for `BreakGlassGroupId`. Use the object ID of the trusted named location containing approved workload egress ranges for `TrustedLocationId`. Confirm the emergency accounts' group membership and access before rollout.
+Copy the example config and replace both zero GUIDs. The loader rejects the all-zero GUID and any value that is not a GUID. Use the object ID of the security group containing your emergency access accounts for `BreakGlassGroupId`. Use the object ID of the trusted named location containing approved workload egress ranges for `TrustedLocationId`. Confirm the emergency accounts' group membership and access before rollout.
 
 ```powershell
 $config = Join-Path $HOME 'entra-ca-tenant.json'
@@ -102,13 +102,3 @@ Test-CADrift -Baseline $baseline -FailOnDrift -IgnoreTenantOnly
 - Named locations and authentication strengths are referenced, not managed.
 - `CA011` targets a user action, which report-only mode does not evaluate.
 - CI does not run against a live tenant. Graph behavior is covered by mocks only.
-
-## Offline checks
-
-```powershell
-Install-Module Pester -MinimumVersion 5.6 -Repository PSGallery -Scope CurrentUser -Force -AllowClobber
-Install-Module PSScriptAnalyzer -Repository PSGallery -Scope CurrentUser
-pwsh -NoProfile -File ./build/Invoke-Checks.ps1
-```
-
-The checks run PSScriptAnalyzer, the command-usage checker, and Pester. Pester mocks Graph commands and requires only the two Graph modules listed above.

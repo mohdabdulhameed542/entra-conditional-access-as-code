@@ -12,9 +12,12 @@ BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../src/CAasCode/CAasCode.psd1') -Force -ErrorAction Stop
 
     $script:baselinePath = Join-Path $PSScriptRoot '../policies'
-    $script:configPath = Join-Path $PSScriptRoot '../config/tenant.example.json'
+    $script:configPath = Join-Path $TestDrive 'tenant.json'
+    '{"BreakGlassGroupId":"11111111-1111-1111-1111-111111111111","TrustedLocationId":"22222222-2222-2222-2222-222222222222"}' |
+        Set-Content -LiteralPath $script:configPath
     $script:reportOnly = 'enabledForReportingButNotEnforced'
-    $script:emergencyGroup = '00000000-0000-0000-0000-000000000000'
+    $script:emergencyGroup = '11111111-1111-1111-1111-111111111111'
+    $script:locationId = '22222222-2222-2222-2222-222222222222'
 }
 
 Describe 'Baseline policies' {
@@ -32,7 +35,7 @@ Describe 'Baseline policies' {
         $loaded = @(Import-CABaseline -Path $script:baselinePath -ConfigPath $script:configPath)
         $loaded.Count | Should -Be 11
         $workload = $loaded | Where-Object { $_.displayName -like 'CA010-*' }
-        $workload.conditions.locations.excludeLocations | Should -Contain $script:emergencyGroup
+        $workload.conditions.locations.excludeLocations | Should -Contain $script:locationId
         foreach ($policy in $loaded) {
             $policy.conditions.users.excludeGroups | Should -Contain $script:emergencyGroup
         }
@@ -43,10 +46,15 @@ Describe 'Baseline policies' {
         { Import-CABaseline -Path $script:baselinePath } | Should -Throw '*{{BreakGlassGroupId}}*'
     }
 
-    It 'rejects placeholders introduced by a config value' {
-        $config = Join-Path $TestDrive 'unresolved.json'
-        '{"BreakGlassGroupId":"{{AnotherGroup}}"}' | Set-Content -LiteralPath $config
-        { Import-CABaseline -Path $script:baselinePath -ConfigPath $config } | Should -Throw '*{{AnotherGroup}}*'
+    It 'rejects the example config unchanged because it holds all-zero GUIDs' {
+        $example = Join-Path $PSScriptRoot '../config/tenant.example.json'
+        { Import-CABaseline -Path $script:baselinePath -ConfigPath $example } | Should -Throw '*all-zero*'
+    }
+
+    It 'rejects a placeholder value that is not a GUID' {
+        $config = Join-Path $TestDrive 'notguid.json'
+        '{"BreakGlassGroupId":"{{AnotherGroup}}","TrustedLocationId":"22222222-2222-2222-2222-222222222222"}' | Set-Content -LiteralPath $config
+        { Import-CABaseline -Path $script:baselinePath -ConfigPath $config } | Should -Throw '*must be a GUID*'
     }
 
     It 'rejects an invalid state' {
@@ -56,11 +64,20 @@ Describe 'Baseline policies' {
         { Import-CABaseline -Path $file } | Should -Throw '*invalid state*'
     }
 
-    It 'escapes config values when substituting JSON strings' {
+    It 'substitutes a GUID value into the JSON string' {
         InModuleScope CAasCode {
-            $value = 'C:\folder\"quoted"'
-            $body = Resolve-CAPlaceholder -Json '{"test":"{{Value}}"}' -Config @{ Value = $value } -Source 'test'
-            ($body | ConvertFrom-Json).test | Should -BeExactly $value
+            $id = '11111111-1111-1111-1111-111111111111'
+            $body = Resolve-CAPlaceholder -Json '{"test":"{{Value}}"}' -Config @{ Value = $id } -Source 'test'
+            ($body | ConvertFrom-Json).test | Should -BeExactly $id
+        }
+    }
+
+    It 'rejects the all-zero GUID and non-GUID values' {
+        InModuleScope CAasCode {
+            { Resolve-CAPlaceholder -Json '{"test":"{{Value}}"}' -Config @{ Value = '00000000-0000-0000-0000-000000000000' } -Source 'test' } |
+                Should -Throw '*all-zero*'
+            { Resolve-CAPlaceholder -Json '{"test":"{{Value}}"}' -Config @{ Value = 'C:older' } -Source 'test' } |
+                Should -Throw '*must be a GUID*'
         }
     }
 }
@@ -306,7 +323,7 @@ Describe 'Tenant export and comparison' {
                     applications = @{ includeApplications = @('All') }
                     clientAppTypes = @('all')
                     clientApplications = @{ includeServicePrincipals = @('ServicePrincipalsInMyTenant') }
-                    locations = @{ includeLocations = @('All'); excludeLocations = @('00000000-0000-0000-0000-000000000000') }
+                    locations = @{ includeLocations = @('All'); excludeLocations = @('22222222-2222-2222-2222-222222222222') }
                     users = @{ includeUsers = @('None'); excludeGroups = @(); includeRoles = @() }
                 }
                 grantControls = @{ operator = 'OR'; builtInControls = @('block') }
