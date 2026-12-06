@@ -84,7 +84,8 @@ After rollout, load the full desired baseline again. In CI, use a read-only Grap
 ```powershell
 $baseline = @(Import-CABaseline -Path ./policies -ConfigPath $config)
 Test-CADrift -Baseline $baseline -FailOnDrift
-Test-CADrift -Baseline $baseline -FailOnDrift -IgnoreTenantOnly
+# Or, to ignore policies that exist only in the tenant:
+# Test-CADrift -Baseline $baseline -FailOnDrift -IgnoreTenantOnly
 ```
 
 ## Design
