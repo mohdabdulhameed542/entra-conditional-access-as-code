@@ -1,6 +1,6 @@
 # Entra Conditional Access as Code
 
-Manage a persona-based Microsoft Entra Conditional Access baseline as Microsoft Graph v1.0 policy JSON. Conditional Access drifts when people edit it by hand in the portal. Keeping it as reviewed JSON, with a report-only-first deploy path, makes every change reviewed and diffable. The PowerShell module exports tenant policies, compares them with source, publishes changes, and detects drift. All 11 baseline policies ship in report-only mode.
+Manage a persona-based Microsoft Entra Conditional Access baseline as Microsoft Graph v1.0 policy JSON. Conditional Access drifts when people edit it by hand in the portal. Keeping it as JSON with a report-only-first deploy path means policy changes go through pull-request review, and portal edits show up as drift when the tenant is compared with the repository. The PowerShell module exports tenant policies, compares them with source, publishes changes, and detects drift. All 11 baseline policies ship in report-only mode.
 
 ## Quickstart
 

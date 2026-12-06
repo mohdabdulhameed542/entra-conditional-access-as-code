@@ -3,9 +3,9 @@
 | Policy | Persona | What it does | Why | License |
 | --- | --- | --- | --- | --- |
 | `CA001-Admins-RequirePhishingResistantMFA` | Admins | Requires the built-in Phishing-resistant MFA authentication strength for all resources. | A phished password or one-time code is enough to take over a privileged account unless the method is bound to the origin, as FIDO2 and certificate-based sign-in are. | Entra ID P1 |
-| `CA002-Admins-RequireReauthenticationEveryFourHours` | Admins | Configures a four-hour sign-in frequency for all resources. | A stolen session token for an admin account stops working after at most four hours. | Entra ID P1 |
+| `CA002-Admins-RequireReauthenticationEveryFourHours` | Admins | Configures a four-hour sign-in frequency for all resources. | Sign-in frequency makes covered admins sign in again once four hours have passed, which limits how long a stolen session stays useful. | Entra ID P1 |
 | `CA003-Admins-NeverPersistBrowserSession` | Admins | Sets the persistent browser session mode to `never`. | An admin session left on a shared or lost machine does not survive closing the browser. | Entra ID P1 |
-| `CA004-Admins-RequireCompliantOrHybridJoinedDevice` | Admins | Requires a compliant device or a Microsoft Entra hybrid joined device. | A stolen admin credential is useless from an unmanaged machine. | Entra ID P1 |
+| `CA004-Admins-RequireCompliantOrHybridJoinedDevice` | Admins | Requires a compliant device or a Microsoft Entra hybrid joined device. | Sign-ins by the covered admin roles from a device that is neither compliant nor hybrid joined are blocked, and the exclusion group is exempt. | Entra ID P1 |
 | `CA005-Users-BlockLegacyAuthentication` | All users | Blocks `exchangeActiveSync` and `other` legacy clients. | Basic-auth clients bypass MFA, so password spray against them succeeds without a second factor. | Entra ID P1 |
 | `CA006-Users-RequireMFA` | All users | Requires MFA for all resources. | Passwords alone are the most common entry point; a second factor stops replay of a leaked password. | Entra ID P1 |
 | `CA007-Users-BlockDeviceCodeFlow` | All users | Blocks the `deviceCodeFlow` transfer method. | Attackers lure users into entering a device code on the real Microsoft page, which hands the attacker a valid token. | Entra ID P1 |
