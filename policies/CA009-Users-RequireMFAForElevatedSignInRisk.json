@@ -1,5 +1,5 @@
 {
-  "displayName": "CA011-WorkloadIdentities-BlockOutsideTrustedLocation",
+  "displayName": "CA009-Users-RequireMFAForElevatedSignInRisk",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "applications": {
@@ -12,30 +12,21 @@
     ],
     "users": {
       "includeUsers": [
-        "None"
+        "All"
       ],
       "excludeGroups": [
         "{{BreakGlassGroupId}}"
       ]
     },
-    "clientApplications": {
-      "includeServicePrincipals": [
-        "ServicePrincipalsInMyTenant"
-      ]
-    },
-    "locations": {
-      "includeLocations": [
-        "All"
-      ],
-      "excludeLocations": [
-        "{{TrustedLocationId}}"
-      ]
-    }
+    "signInRiskLevels": [
+      "high",
+      "medium"
+    ]
   },
   "grantControls": {
     "operator": "OR",
     "builtInControls": [
-      "block"
+      "mfa"
     ]
   },
   "sessionControls": null

@@ -1,6 +1,6 @@
 # Entra Conditional Access as Code
 
-Manage a persona-based Microsoft Entra Conditional Access baseline as Microsoft Graph v1.0 policy JSON. Conditional Access drifts when people edit it by hand in the portal. Keeping it as reviewed JSON, with a report-only-first deploy path, makes every change auditable and reversible. The PowerShell module exports tenant policies, compares them with source, publishes changes, and detects drift. All 12 baseline policies ship in report-only mode.
+Manage a persona-based Microsoft Entra Conditional Access baseline as Microsoft Graph v1.0 policy JSON. Conditional Access drifts when people edit it by hand in the portal. Keeping it as reviewed JSON, with a report-only-first deploy path, makes every change auditable and reversible. The PowerShell module exports tenant policies, compares them with source, publishes changes, and detects drift. All 11 baseline policies ship in report-only mode.
 
 ## Quickstart
 
@@ -14,8 +14,8 @@ pwsh -NoProfile -File ./build/Invoke-Checks.ps1
 
 ## Requirements and permissions
 
-- PowerShell 7.2 or later.
-- Licences: Entra ID P1 for Conditional Access, P2 for the risk-based policies, Workload Identities Premium for `CA011`. See [docs/baseline.md](docs/baseline.md).
+- PowerShell 7.4 or later.
+- Licenses: Entra ID P1 for Conditional Access, P2 for the risk-based policies, Workload Identities Premium for `CA010`. See [docs/baseline.md](docs/baseline.md).
 - Read (export, compare, drift): `Policy.Read.All`. Write (publish): `Policy.Read.All` and `Policy.ReadWrite.ConditionalAccess`. Delegated writes need the Conditional Access Administrator or Security Administrator role. Details and sources in [docs/permissions.md](docs/permissions.md).
 - Everything except the offline checks and local JSON loading needs a real Microsoft Entra tenant.
 - Modules: `Microsoft.Graph.Authentication` and `Microsoft.Graph.Identity.SignIns`. Load the module with `Import-Module ./src/CAasCode/CAasCode.psd1`.
@@ -61,9 +61,9 @@ Publish-CABaseline -Baseline $baseline
 
 ### 4. Review report-only results
 
-In the Entra admin center, open **Entra ID → Monitoring & health → Sign-in logs**. Open relevant events and review the **Report-only** results. Use service principal sign-ins for `CA011`. Review aggregate results with the Conditional Access insights and reporting workbook if you stream sign-in logs to Log Analytics. [Report-only evaluation](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-report-only), [Insights and reporting workbook](https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-conditional-access-insights-reporting)
+In the Entra admin center, open **Entra ID → Monitoring & health → Sign-in logs**. Open relevant events and review the **Report-only** results. Use service principal sign-ins for `CA010`. Review aggregate results with the Conditional Access insights and reporting workbook if you stream sign-in logs to Log Analytics. [Report-only evaluation](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-report-only), [Insights and reporting workbook](https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-conditional-access-insights-reporting)
 
-For `CA012`, run a scoped enforcement pilot before broad rollout because report-only evaluation excludes user actions. Exercise enrollment with a first-time user, including the bootstrap MFA method, and test guest enrollment where applicable. [User-action targeting](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#user-actions), [Security info registration](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-security-info-registration)
+For `CA011`, run a scoped enforcement pilot before broad rollout because report-only evaluation excludes user actions. Exercise enrollment with a first-time user, including the bootstrap MFA method, and test guest enrollment where applicable. [User-action targeting](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#user-actions), [Security info registration](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-security-info-registration)
 
 ### 5. Enable one reviewed policy at a time
 
@@ -79,28 +79,29 @@ Verify the resulting state and representative sign-ins. To roll back enforcement
 
 ## Drift detection
 
-After rollout, load the full desired baseline again. In CI, use a read-only Graph connection and let the terminating error from `-FailOnDrift` fail the job. `Create`, `Update`, and `TenantOnly` all count as drift.
+After rollout, load the full desired baseline again. In CI, use a read-only Graph connection and let the terminating error from `-FailOnDrift` fail the job. `Create`, `Update`, and `TenantOnly` all count as drift unless you pass `-IgnoreTenantOnly`, which skips policies that exist only in the tenant (legacy or manually created policies) so they do not fail the job.
 
 ```powershell
 $baseline = @(Import-CABaseline -Path ./policies -ConfigPath $config)
 Test-CADrift -Baseline $baseline -FailOnDrift
+Test-CADrift -Baseline $baseline -FailOnDrift -IgnoreTenantOnly
 ```
 
 ## Design
 
 - `policies/`: one Graph v1.0 JSON body per policy. `config/tenant.example.json`: values for the `{{BreakGlassGroupId}}` and `{{TrustedLocationId}}` placeholders, substituted at load. Unresolved tokens fail the load.
-- `src/CAasCode/`: the module. Policies are matched by `displayName` and compared with a normalised deep diff (string-array order, nulls and empty containers ignored).
+- `src/CAasCode/`: the module. Policies are matched by `displayName` and compared with a normalized deep diff (string-array order, nulls and empty containers ignored).
 - Creates use `New-MgIdentityConditionalAccessPolicy`. Updates are sent as a PATCH with `Invoke-MgGraphRequest` so that explicit nulls clear settings; the typed cmdlet drops them.
 - `Publish-CABaseline` uses `ShouldProcess` with `ConfirmImpact = 'High'`, validates every change before the first write, and never deletes.
-- `build/Invoke-Checks.ps1` runs PSScriptAnalyzer, a command-usage check that resolves every cmdlet and parameter with `Get-Command`, and Pester with Graph calls mocked. CI runs the same script.
+- `build/Invoke-Checks.ps1` runs PSScriptAnalyzer, a command-usage check that resolves every cmdlet with `Get-Command` and requires each named parameter to match a real parameter name or alias exactly, and Pester with Graph calls mocked. CI runs the same script on Ubuntu inside the PowerShell 7.4 container image and on Windows.
 
 ## Limitations
 
 - Matching by `displayName` means a rename shows as `Create` plus `TenantOnly`.
 - No delete. Remove retired policies in the portal.
 - Named locations and authentication strengths are referenced, not managed.
-- `CA012` targets a user action, which report-only mode does not evaluate.
-- CI does not run against a live tenant. Graph behaviour is covered by mocks only.
+- `CA011` targets a user action, which report-only mode does not evaluate.
+- CI does not run against a live tenant. Graph behavior is covered by mocks only.
 
 ## Offline checks
 

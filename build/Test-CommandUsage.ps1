@@ -1,7 +1,8 @@
-#Requires -Version 7.2
+#Requires -Version 7.4
 <#
 .SYNOPSIS
     Checks that every command and named parameter used in PowerShell files exists.
+    Parameter names must match a real name or alias exactly; abbreviations are rejected.
 .DESCRIPTION
     Parses each .ps1/.psm1 file, collects command invocations, and resolves each one with
     Get-Command. Commands defined in the scanned files are checked against their own
@@ -43,7 +44,7 @@ foreach ($item in $asts) {
         if ($local.ContainsKey($name)) {
             $known = $local[$name]
             foreach ($p in $paramNames) {
-                if (-not ($known | Where-Object { $_ -like "$p*" })) { $problems.Add("$where  $name -$p (local function) not found") }
+                if ($p -notin $known) { $problems.Add("$where  $name -$p (local function) not found") }
             }
             continue
         }
@@ -56,7 +57,7 @@ foreach ($item in $asts) {
         if ($cmd.CommandType -eq 'Alias') { $cmd = $cmd.ResolvedCommand }
         $all = @($cmd.Parameters.Keys) + @($cmd.Parameters.Values.Aliases)
         foreach ($p in $paramNames) {
-            $match = @($all | Where-Object { $_ -like "$p*" })
+            $match = @($all | Where-Object { $_ -eq $p })
             if ($match.Count -eq 0) { $problems.Add("$where  $name -$p not a parameter") }
         }
     }

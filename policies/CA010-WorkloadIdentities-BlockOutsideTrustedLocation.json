@@ -1,5 +1,5 @@
 {
-  "displayName": "CA008-Users-BlockDeviceCodeFlow",
+  "displayName": "CA010-WorkloadIdentities-BlockOutsideTrustedLocation",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "applications": {
@@ -12,14 +12,24 @@
     ],
     "users": {
       "includeUsers": [
-        "All"
+        "None"
       ],
       "excludeGroups": [
         "{{BreakGlassGroupId}}"
       ]
     },
-    "authenticationFlows": {
-      "transferMethods": "deviceCodeFlow"
+    "clientApplications": {
+      "includeServicePrincipals": [
+        "ServicePrincipalsInMyTenant"
+      ]
+    },
+    "locations": {
+      "includeLocations": [
+        "All"
+      ],
+      "excludeLocations": [
+        "{{TrustedLocationId}}"
+      ]
     }
   },
   "grantControls": {

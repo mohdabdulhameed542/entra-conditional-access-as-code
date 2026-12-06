@@ -28,7 +28,7 @@ Acceptance criteria:
 
 Labels: `good first issue`, `enhancement`
 
-`CA008` blocks device code flow. Add a sibling policy that blocks authentication transfer using `conditions.authenticationFlows.transferMethods` with the value `authenticationTransfer`, following the conventions in CONTRIBUTING.md.
+`CA007` blocks device code flow. Add a sibling policy that blocks authentication transfer using `conditions.authenticationFlows.transferMethods` with the value `authenticationTransfer`, following the conventions in CONTRIBUTING.md.
 
 Acceptance criteria:
 - New JSON file in report-only state that excludes `{{BreakGlassGroupId}}`.

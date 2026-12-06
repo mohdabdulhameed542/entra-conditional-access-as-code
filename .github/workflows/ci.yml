@@ -8,9 +8,15 @@ on:
 permissions:
   contents: read
 
+env:
+  PESTER_MINIMUM: '5.6'
+
 jobs:
-  checks:
+  checks-pwsh74:
+    name: Checks (PowerShell 7.4, Ubuntu 22.04 container)
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/powershell:7.4-ubuntu-22.04
     defaults:
       run:
         shell: pwsh
@@ -19,7 +25,25 @@ jobs:
       - name: Install PowerShell modules
         run: |
           $ErrorActionPreference = 'Stop'
-          Install-Module -Name Pester -MinimumVersion 5.6 -Repository PSGallery -Scope CurrentUser -Force -AllowClobber
+          $PSVersionTable.PSVersion
+          Install-Module -Name Pester -MinimumVersion $env:PESTER_MINIMUM -Repository PSGallery -Scope CurrentUser -Force -AllowClobber
+          Install-Module -Name PSScriptAnalyzer, Microsoft.Graph.Authentication, Microsoft.Graph.Identity.SignIns -Repository PSGallery -Scope CurrentUser -Force
+      - name: Run checks
+        run: ./build/Invoke-Checks.ps1
+
+  checks-windows:
+    name: Checks (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PowerShell modules
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSVersionTable.PSVersion
+          Install-Module -Name Pester -MinimumVersion $env:PESTER_MINIMUM -Repository PSGallery -Scope CurrentUser -Force -AllowClobber -SkipPublisherCheck
           Install-Module -Name PSScriptAnalyzer, Microsoft.Graph.Authentication, Microsoft.Graph.Identity.SignIns -Repository PSGallery -Scope CurrentUser -Force
       - name: Run checks
         run: ./build/Invoke-Checks.ps1

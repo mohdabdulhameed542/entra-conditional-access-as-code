@@ -1,9 +1,9 @@
 @{
     RootModule = 'CAasCode.psm1'
-    ModuleVersion = '1.0.0'
+    ModuleVersion = '0.1.0'
     GUID = '3cb674ef-dd52-4acf-8659-898ac0808550'
     Description = 'Manage Microsoft Entra Conditional Access policies as a JSON baseline.'
-    PowerShellVersion = '7.2'
+    PowerShellVersion = '7.4'
     CompatiblePSEditions = @('Core')
     FunctionsToExport = @(
         'Connect-CABaseline'

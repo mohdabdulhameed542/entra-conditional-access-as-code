@@ -430,15 +430,20 @@ function Test-CADrift {
         The desired policies returned by Import-CABaseline.
     .PARAMETER FailOnDrift
         Raises a terminating error if the comparison contains any differences.
+    .PARAMETER IgnoreTenantOnly
+        Leaves policies that exist only in the tenant out of the drift result and the failure count.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)][System.Collections.IDictionary[]]$Baseline,
-        [switch]$FailOnDrift
+        [switch]$FailOnDrift,
+        [switch]$IgnoreTenantOnly
     )
 
-    $drift = @(Compare-CAPolicy -Baseline $Baseline | Where-Object Action -ne 'NoChange')
+    $ignored = @('NoChange')
+    if ($IgnoreTenantOnly) { $ignored += 'TenantOnly' }
+    $drift = @(Compare-CAPolicy -Baseline $Baseline | Where-Object { $_.Action -notin $ignored })
     foreach ($difference in $drift) { $difference }
     if ($FailOnDrift -and $drift.Count) {
         throw "Conditional Access drift detected for $($drift.Count) policies."

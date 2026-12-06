@@ -1,10 +1,10 @@
 {
-  "displayName": "CA007-Guests-RequireMFA",
+  "displayName": "CA011-Users-RequireMFAToRegisterSecurityInfo",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "applications": {
-      "includeApplications": [
-        "All"
+      "includeUserActions": [
+        "urn:user:registersecurityinfo"
       ]
     },
     "clientAppTypes": [
@@ -12,7 +12,7 @@
     ],
     "users": {
       "includeUsers": [
-        "GuestsOrExternalUsers"
+        "All"
       ],
       "excludeGroups": [
         "{{BreakGlassGroupId}}"

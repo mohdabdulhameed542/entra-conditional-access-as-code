@@ -1,5 +1,5 @@
-#Requires -Version 7.2
-#Requires -Modules @{ModuleName='Pester';ModuleVersion='5.0'}, PSScriptAnalyzer
+#Requires -Version 7.4
+#Requires -Modules @{ModuleName='Pester';ModuleVersion='5.6'}, PSScriptAnalyzer
 
 [CmdletBinding()]
 param()

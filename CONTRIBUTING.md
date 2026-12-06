@@ -17,12 +17,12 @@ The script runs PSScriptAnalyzer, the command-usage check and Pester. CI runs th
 - Set `state` to `enabledForReportingButNotEnforced`.
 - Exclude `{{BreakGlassGroupId}}`.
 - Use the `CAnnn-Persona-Description` pattern for the file name and `displayName`.
-- Add a row to `docs/baseline.md` with persona, purpose and licence.
+- Add a row to `docs/baseline.md` with persona, purpose and license.
 - Never commit real tenant, group or location IDs.
 
 ## Pull requests
 
-- One change per PR, with Pester tests for behaviour changes.
+- One change per PR, with Pester tests for behavior changes.
 - `./build/Invoke-Checks.ps1` passes.
 - User-visible changes update README.md or `docs/` and add a line under Unreleased in CHANGELOG.md.
 - Say whether you tested against a real tenant. CI does not.

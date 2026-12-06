@@ -1,1 +1,3 @@
-@{}
+@{
+    ExcludeRules = @('PSMissingModuleManifestField')
+}

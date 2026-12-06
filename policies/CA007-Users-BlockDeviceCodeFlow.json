@@ -1,5 +1,5 @@
 {
-  "displayName": "CA010-Users-RequireMFAForElevatedSignInRisk",
+  "displayName": "CA007-Users-BlockDeviceCodeFlow",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "applications": {
@@ -18,15 +18,14 @@
         "{{BreakGlassGroupId}}"
       ]
     },
-    "signInRiskLevels": [
-      "high",
-      "medium"
-    ]
+    "authenticationFlows": {
+      "transferMethods": "deviceCodeFlow"
+    }
   },
   "grantControls": {
     "operator": "OR",
     "builtInControls": [
-      "mfa"
+      "block"
     ]
   },
   "sessionControls": null

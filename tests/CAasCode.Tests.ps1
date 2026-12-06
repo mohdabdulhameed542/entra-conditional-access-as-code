@@ -1,5 +1,5 @@
-#Requires -Version 7.2
-#Requires -Modules @{ModuleName='Pester';ModuleVersion='5.0'}
+#Requires -Version 7.4
+#Requires -Modules @{ModuleName='Pester';ModuleVersion='5.6'}
 
 BeforeDiscovery {
     $script:policyFiles = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '../policies') -Filter '*.json' -File |
@@ -30,8 +30,8 @@ Describe 'Baseline policies' {
 
     It 'loads all policies and resolves both tenant placeholders' {
         $loaded = @(Import-CABaseline -Path $script:baselinePath -ConfigPath $script:configPath)
-        $loaded.Count | Should -Be 12
-        $workload = $loaded | Where-Object { $_.displayName -like 'CA011-*' }
+        $loaded.Count | Should -Be 11
+        $workload = $loaded | Where-Object { $_.displayName -like 'CA010-*' }
         $workload.conditions.locations.excludeLocations | Should -Contain $script:emergencyGroup
         foreach ($policy in $loaded) {
             $policy.conditions.users.excludeGroups | Should -Contain $script:emergencyGroup
@@ -61,6 +61,53 @@ Describe 'Baseline policies' {
             $value = 'C:\folder\"quoted"'
             $body = Resolve-CAPlaceholder -Json '{"test":"{{Value}}"}' -Config @{ Value = $value } -Source 'test'
             ($body | ConvertFrom-Json).test | Should -BeExactly $value
+        }
+    }
+}
+
+Describe 'Admin role template IDs' {
+    BeforeAll {
+        $script:roleRows = @(
+            Get-Content -LiteralPath (Join-Path $PSScriptRoot '../docs/admin-roles.md') |
+                Select-String -Pattern '^\|\s*([^|`]+?)\s*\|\s*`([0-9a-f-]{36})`\s*\|$' |
+                ForEach-Object { [pscustomobject]@{ Role = $_.Matches[0].Groups[1].Value; Id = $_.Matches[0].Groups[2].Value } }
+        )
+        $script:adminFiles = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '../policies') -Filter '*.json' |
+            Where-Object Name -Match '^CA00[1-4]-')
+    }
+
+    It 'lists 13 unique, well-formed role template IDs' {
+        $script:roleRows.Count | Should -Be 13
+        @($script:roleRows.Id | Sort-Object -Unique).Count | Should -Be 13
+        foreach ($row in $script:roleRows) { [guid]::Parse($row.Id) | Should -Not -BeNullOrEmpty }
+    }
+
+    It 'matches the documented built-in role IDs' {
+        $expected = @{
+            'Global Administrator' = '62e90394-69f5-4237-9190-012177145e10'
+            'Privileged Role Administrator' = 'e8611ab8-c189-46e8-94e1-60213ab1f814'
+            'Security Administrator' = '194ae4cb-b126-40b2-bd5b-6091b380977d'
+            'Conditional Access Administrator' = 'b1be1c3e-b65d-4f19-8427-f6fa0d97feb9'
+            'Exchange Administrator' = '29232cdf-9323-42fd-ade2-1d097af3e4de'
+            'SharePoint Administrator' = 'f28a1f50-f6e7-4571-818b-6a12f2af6b6c'
+            'User Administrator' = 'fe930be7-5e62-47db-91af-98c3a49a38b1'
+            'Application Administrator' = '9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3'
+            'Cloud Application Administrator' = '158c047a-c907-4556-b7ef-446551a6b5f7'
+            'Helpdesk Administrator' = '729827e3-9c14-49f7-bb1b-9608f156bbb8'
+            'Billing Administrator' = 'b0f54661-2d74-4c50-afa3-1ec803f12efe'
+            'Authentication Administrator' = 'c4e39bd9-1100-46d3-8c65-fb160da0071f'
+            'Privileged Authentication Administrator' = '7be44c8a-adaf-4e2a-84d6-ab2649e08a13'
+        }
+        $script:roleRows.Count | Should -Be $expected.Count
+        foreach ($row in $script:roleRows) { $row.Id | Should -BeExactly $expected[$row.Role] -Because $row.Role }
+    }
+
+    It 'gives every admin policy exactly the listed IDs' {
+        $script:adminFiles.Count | Should -Be 4
+        $listed = @($script:roleRows.Id | Sort-Object)
+        foreach ($file in $script:adminFiles) {
+            $policy = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -AsHashtable
+            @($policy.conditions.users.includeRoles | Sort-Object) | Should -Be $listed -Because $file.Name
         }
     }
 }
@@ -192,12 +239,68 @@ Describe 'Tenant export and comparison' {
         { Test-CADrift -Baseline $script:desired -FailOnDrift } | Should -Throw '*drift detected*'
     }
 
+    It 'leaves tenant-only policies out of the result with -IgnoreTenantOnly' {
+        Mock Get-MgIdentityConditionalAccessPolicy -ModuleName CAasCode {
+            @{ displayName = 'Require MFA'; id = 'policy-1'; state = 'enabledForReportingButNotEnforced'
+                conditions = @{ users = @{ includeUsers = @('A', 'B') } }
+                grantControls = @{ operator = 'OR'; builtInControls = @('mfa') } }
+            @{ displayName = 'Legacy tenant policy'; id = 'policy-2' }
+        }
+        $script:desired.state = $script:reportOnly
+        (Test-CADrift -Baseline $script:desired).Action | Should -BeExactly 'TenantOnly'
+        { Test-CADrift -Baseline $script:desired -FailOnDrift } | Should -Throw '*drift detected for 1 policies*'
+        @(Test-CADrift -Baseline $script:desired -IgnoreTenantOnly).Count | Should -Be 0
+        { Test-CADrift -Baseline $script:desired -FailOnDrift -IgnoreTenantOnly } | Should -Not -Throw
+    }
+
+    It 'still reports Update and Create with -IgnoreTenantOnly' {
+        Mock Get-MgIdentityConditionalAccessPolicy -ModuleName CAasCode {
+            @{ displayName = 'Require MFA'; id = 'policy-1'; state = 'disabled'
+                conditions = @{ users = @{ includeUsers = @('A', 'B') } }
+                grantControls = @{ operator = 'OR'; builtInControls = @('mfa') } }
+            @{ displayName = 'Legacy tenant policy'; id = 'policy-2' }
+        }
+        $script:desired.state = $script:reportOnly
+        $new = $script:desired.Clone()
+        $new.displayName = 'New baseline policy'
+        $result = @(Test-CADrift -Baseline @($script:desired, $new) -IgnoreTenantOnly)
+        ($result.Action | Sort-Object) -join ',' | Should -BeExactly 'Create,Update'
+        { Test-CADrift -Baseline @($script:desired, $new) -FailOnDrift -IgnoreTenantOnly } |
+            Should -Throw '*drift detected for 2 policies*'
+    }
+
+    It 'round-trips an export through import to an identical normalized policy' {
+        Mock Get-MgIdentityConditionalAccessPolicy -ModuleName CAasCode {
+            @{
+                id = 'policy-9'; displayName = 'Round trip'; state = 'enabledForReportingButNotEnforced'
+                createdDateTime = '2026-01-01T00:00:00Z'
+                conditions = @{
+                    applications = @{ includeApplications = @('All') }
+                    clientAppTypes = @('all')
+                    users = @{ includeUsers = @('B', 'A'); excludeGroups = @('00000000-0000-0000-0000-000000000000'); includeRoles = @() }
+                }
+                grantControls = @{ operator = 'OR'; builtInControls = @('mfa', 'compliantDevice') }
+                sessionControls = $null
+            }
+        }
+        $file = Export-CAPolicy -Path (Join-Path $TestDrive 'roundtrip')
+        $imported = @(Import-CABaseline -Path $file.FullName)
+        InModuleScope CAasCode -Parameters @{ Imported = $imported[0] } {
+            $Tenant = @(Get-MgIdentityConditionalAccessPolicy -All)[0]
+            $left = ConvertTo-CACanonicalValue -Value $Imported -IgnoreEmpty
+            $right = ConvertTo-CACanonicalValue -Value $Tenant -IgnoreEmpty
+            ConvertTo-Json -InputObject $left -Depth 100 -Compress |
+                Should -BeExactly (ConvertTo-Json -InputObject $right -Depth 100 -Compress)
+        }
+        (Compare-CAPolicy -Baseline $imported).Action | Should -BeExactly 'NoChange'
+    }
+
     It 'ignores the user-assignment stub returned for a workload policy' {
-        $workload = Import-CABaseline -Path (Join-Path $script:baselinePath 'CA011-WorkloadIdentities-BlockOutsideTrustedLocation.json') `
+        $workload = Import-CABaseline -Path (Join-Path $script:baselinePath 'CA010-WorkloadIdentities-BlockOutsideTrustedLocation.json') `
             -ConfigPath $script:configPath
         Mock Get-MgIdentityConditionalAccessPolicy -ModuleName CAasCode {
             @{
-                displayName = 'CA011-WorkloadIdentities-BlockOutsideTrustedLocation'
+                displayName = 'CA010-WorkloadIdentities-BlockOutsideTrustedLocation'
                 state = 'enabledForReportingButNotEnforced'
                 conditions = @{
                     applications = @{ includeApplications = @('All') }
