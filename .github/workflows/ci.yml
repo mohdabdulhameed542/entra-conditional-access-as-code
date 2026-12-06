@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PowerShell modules
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module -Name Pester -MinimumVersion 5.6 -Repository PSGallery -Scope CurrentUser -Force -AllowClobber
+          Install-Module -Name PSScriptAnalyzer, Microsoft.Graph.Authentication, Microsoft.Graph.Identity.SignIns -Repository PSGallery -Scope CurrentUser -Force
+      - name: Run checks
+        run: ./build/Invoke-Checks.ps1

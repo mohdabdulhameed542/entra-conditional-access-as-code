@@ -1,0 +1,29 @@
+{
+  "displayName": "CA007-Guests-RequireMFA",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": {
+    "applications": {
+      "includeApplications": [
+        "All"
+      ]
+    },
+    "clientAppTypes": [
+      "all"
+    ],
+    "users": {
+      "includeUsers": [
+        "GuestsOrExternalUsers"
+      ],
+      "excludeGroups": [
+        "{{BreakGlassGroupId}}"
+      ]
+    }
+  },
+  "grantControls": {
+    "operator": "OR",
+    "builtInControls": [
+      "mfa"
+    ]
+  },
+  "sessionControls": null
+}

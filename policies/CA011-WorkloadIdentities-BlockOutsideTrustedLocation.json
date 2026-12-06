@@ -1,0 +1,42 @@
+{
+  "displayName": "CA011-WorkloadIdentities-BlockOutsideTrustedLocation",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": {
+    "applications": {
+      "includeApplications": [
+        "All"
+      ]
+    },
+    "clientAppTypes": [
+      "all"
+    ],
+    "users": {
+      "includeUsers": [
+        "None"
+      ],
+      "excludeGroups": [
+        "{{BreakGlassGroupId}}"
+      ]
+    },
+    "clientApplications": {
+      "includeServicePrincipals": [
+        "ServicePrincipalsInMyTenant"
+      ]
+    },
+    "locations": {
+      "includeLocations": [
+        "All"
+      ],
+      "excludeLocations": [
+        "{{TrustedLocationId}}"
+      ]
+    }
+  },
+  "grantControls": {
+    "operator": "OR",
+    "builtInControls": [
+      "block"
+    ]
+  },
+  "sessionControls": null
+}

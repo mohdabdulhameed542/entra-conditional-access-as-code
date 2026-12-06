@@ -1,0 +1,13 @@
+# Microsoft Graph permissions
+
+| Operation | Delegated scopes | Application permissions | Built-in roles for delegated access | Microsoft Learn |
+| --- | --- | --- | --- | --- |
+| List policies for export, compare, and drift | `Policy.Read.All` | `Policy.Read.All` | Security Reader, Global Reader, Conditional Access Administrator, or Security Administrator | [List policies](https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-list-policies?view=graph-rest-1.0) |
+| Create policies | `Policy.Read.All` and `Policy.ReadWrite.ConditionalAccess` | `Policy.Read.All` and `Policy.ReadWrite.ConditionalAccess` | Conditional Access Administrator or Security Administrator | [Create conditionalAccessPolicy](https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-post-policies?view=graph-rest-1.0) |
+| Update policies | `Policy.Read.All` and `Policy.ReadWrite.ConditionalAccess` | `Policy.Read.All` and `Policy.ReadWrite.ConditionalAccess` | Conditional Access Administrator or Security Administrator | [Update conditionalAccessPolicy](https://learn.microsoft.com/en-us/graph/api/conditionalaccesspolicy-update?view=graph-rest-1.0) |
+
+Microsoft documents a known permissions issue for create and update. If the documented least-privilege permissions are insufficient because of that issue, the tenant may also need to consent to `Application.Read.All`. [Create API permissions](https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-post-policies?view=graph-rest-1.0#permissions), [Update API permissions](https://learn.microsoft.com/en-us/graph/api/conditionalaccesspolicy-update?view=graph-rest-1.0#permissions)
+
+Use delegated access for interactive administration. `Connect-CABaseline -ReadOnly` requests the list scope and `Connect-CABaseline` requests the two write-operation scopes. `Publish-CABaseline -WhatIf` only lists policies and can use a read-only connection.
+
+For tenant CI, use app-only authentication with a certificate or workload identity federation. Grant the drift identity only `Policy.Read.All`. Use a separate deployment identity with write permissions if CI publishes policies. Establish the app-only session through `Connect-MgGraph`, for example with `-TenantId`, `-ClientId`, and `-CertificateThumbprint`, or pass a Graph access token obtained through federation using `-AccessToken`. The repository's offline checks require neither consent nor a connection. [PowerShell app-only authentication](https://learn.microsoft.com/en-us/powershell/microsoftgraph/app-only), [Workload identity federation](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation)

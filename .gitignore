@@ -1,0 +1,14 @@
+# Local output
+out/
+export/
+TestResults/
+testResults.xml
+coverage.xml
+config/tenant.json
+*.log
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
